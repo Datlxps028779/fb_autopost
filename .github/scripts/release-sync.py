@@ -19,7 +19,7 @@ def sync():
   if len(assets)!=1:raise RuntimeError('Latest published installer missing: '+tag)
   asset=assets[0];base=os.environ['DOWNLOAD_SITE'].rstrip('/')
   try:
-   with urllib.request.urlopen(base+'/api/downloads/'+product,timeout=30) as response:current=json.load(response)
+   with urllib.request.urlopen(urllib.request.Request(base+'/api/downloads/'+product,headers={'User-Agent':'Mozilla/5.0 DatLeReleaseSync/1.0'}),timeout=30) as response:current=json.load(response)
   except urllib.error.HTTPError as error:
    if error.code not in (404,503):raise
    current={}
@@ -37,9 +37,9 @@ def sync():
   if asset.get('digest') and asset['digest']!='sha256:'+sha:raise RuntimeError('Installer digest mismatch')
   record={'product':product,'tag':tag,'release_id':release['id'],'asset_id':asset['id'],'asset_updated_at':asset['updated_at'],'published_at':release['published_at'],'name':name,'size':size,'sha256':sha,'url':expected_url}
   body=json.dumps(record,separators=(',',':')).encode();timestamp=str(int(time.time()));signature=hmac.new(os.environ['RELEASE_SYNC_SECRET'].encode(),timestamp.encode()+b'.'+body,hashlib.sha256).hexdigest()
-  req=urllib.request.Request(base+'/api/release-sync',data=body,headers={'Content-Type':'application/json','X-Release-Time':timestamp,'X-Release-Signature':signature})
+  req=urllib.request.Request(base+'/api/release-sync',data=body,headers={'User-Agent':'Mozilla/5.0 DatLeReleaseSync/1.0','Content-Type':'application/json','X-Release-Time':timestamp,'X-Release-Signature':signature})
   with urllib.request.urlopen(req,timeout=45) as response:result=json.load(response)
-  with urllib.request.urlopen(base+'/api/downloads/'+product,timeout=30) as response:verified=json.load(response)
+  with urllib.request.urlopen(urllib.request.Request(base+'/api/downloads/'+product,headers={'User-Agent':'Mozilla/5.0 DatLeReleaseSync/1.0'}),timeout=30) as response:verified=json.load(response)
   if verified['release_id']!=release['id'] or verified['sha256']!=sha:raise RuntimeError('Destination did not update')
   print(product,tag,'verified bytes',size,'sha256',sha,'destination synchronized')
 if __name__=='__main__':sync()
