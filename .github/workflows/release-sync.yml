@@ -1,0 +1,27 @@
+name: Sync website installer destinations
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: website-download-destinations
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify published installers and update website
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SYNC_SECRET: ${{ secrets.RELEASE_SYNC_SECRET }}
+          DOWNLOAD_SITE: https://restless-tooth-2911.fb-autopost-datlxps028779.workers.dev
+        run: python .github/scripts/release-sync.py
